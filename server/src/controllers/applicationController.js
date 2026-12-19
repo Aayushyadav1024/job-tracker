@@ -7,13 +7,28 @@ const pick = (body) =>
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const requireJsonObjectBody = (body) => {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    const error = new Error("Request body must be a JSON object");
+    error.statusCode = 400;
+    throw error;
+  }
+};
+
 exports.createApplication = asyncHandler(async (req, res) => {
+  requireJsonObjectBody(req.body);
   const application = await Application.create(pick(req.body));
   res.status(201).json({ success: true, data: application });
 });
 
 exports.getApplications = asyncHandler(async (req, res) => {
   const { status, search } = req.query;
+  if ((status !== undefined && typeof status !== "string") ||
+      (search !== undefined && typeof search !== "string")) {
+    const error = new Error("search and status must be single text values");
+    error.statusCode = 400;
+    throw error;
+  }
   const filter = {};
   if (status) filter.status = status;
   if (search) {
@@ -32,6 +47,7 @@ exports.getStats = asyncHandler(async (req, res) => {
 });
 
 exports.updateApplication = asyncHandler(async (req, res) => {
+  requireJsonObjectBody(req.body);
   const application = await Application.findByIdAndUpdate(req.params.id, pick(req.body), {
     new: true,
     runValidators: true,

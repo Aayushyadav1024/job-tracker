@@ -62,6 +62,13 @@ describe("POST /api/applications", () => {
       .send({ company: "X", role: "Y", jobLink: "not-a-url" });
     expect(res.status).toBe(400);
   });
+
+  it("returns 400 when the request has no body", async () => {
+    const res = await request(app).post("/api/applications");
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toBe("Request body must be a JSON object");
+  });
 });
 
 describe("GET /api/applications", () => {
@@ -89,6 +96,20 @@ describe("GET /api/applications", () => {
     expect(res.body.count).toBe(1);
     expect(res.body.data[0].company).toBe("Acme");
   });
+
+  it("returns 400 when search is repeated", async () => {
+    const res = await request(app).get("/api/applications?search=a&search=b");
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toBe("search and status must be single text values");
+  });
+
+  it("returns 400 when status is repeated", async () => {
+    const res = await request(app).get("/api/applications?status=Applied&status=Offer");
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toBe("search and status must be single text values");
+  });
 });
 
 describe("GET /api/applications/stats", () => {
@@ -114,6 +135,14 @@ describe("PUT /api/applications/:id", () => {
       .send({ status: "Offer" });
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe("Offer");
+  });
+
+  it("returns 400 when the request has no body", async () => {
+    const doc = await Application.create({ company: "Acme", role: "SDE" });
+    const res = await request(app).put(`/api/applications/${doc._id}`);
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toBe("Request body must be a JSON object");
   });
 
   it("returns 400 for an invalid id", async () => {
